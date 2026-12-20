@@ -21,6 +21,8 @@ using recipes::CraftingHandler;
 using recipes::RecipePattern;
 using recipes::RecipeStorage;
 
+int gResumeOutputSlot = -1;
+
 std::vector<std::pair<ItemStack, std::vector<int>>> getSlotsPerItem(std::vector<ItemStack> const& stacks) {
     std::vector<std::pair<ItemStack, std::vector<int>>> out;
     for (int i = 0; i < static_cast<int>(stacks.size()); ++i) {
@@ -92,7 +94,12 @@ bool InventoryUtils::tryMoveItemsCrafting(Gui& gui, Slot const& slot, bool moveT
 void InventoryUtils::craftAsManyItemsAsPossible(RecipePattern& recipe, Slot const& slot, Gui& gui) {
     ItemStack result(recipe.getResult());
     int       failSafe = 1024;
+    gResumeOutputSlot  = -1;
     while (failSafe > 0 && !isStackEmpty(gui.menu().getItem(slot)) && areStacksEqual(gui.menu().getItem(slot), result)) {
+        if (Gui::tickBudgetSpent()) {
+            gResumeOutputSlot = slot.slotNumber;
+            return;
+        }
         gui.shiftClickSlot(slot.slotNumber);
         if (isStackEmpty(gui.menu().getItem(slot)) || !areStacksEqual(gui.menu().getItem(slot), result)) {
             tryMoveItemsToCraftingGridSlots(recipe, slot, gui, true);
@@ -102,6 +109,19 @@ void InventoryUtils::craftAsManyItemsAsPossible(RecipePattern& recipe, Slot cons
         --failSafe;
     }
 }
+
+void InventoryUtils::resumeCraftAsManyItemsAsPossible(Gui& gui) {
+    if (gResumeOutputSlot < 0) return;
+    auto const* slot = gui.valid() ? gui.menu().getSlot(gResumeOutputSlot) : nullptr;
+    auto&       recipe = RecipeStorage::getInstance().getSelectedRecipe();
+    if (!slot || isStackEmpty(recipe.getResult())) {
+        gResumeOutputSlot = -1;
+        return;
+    }
+    craftAsManyItemsAsPossible(recipe, *slot, gui);
+}
+
+void InventoryUtils::cancelCraftResume() { gResumeOutputSlot = -1; }
 
 void InventoryUtils::clearFirstCraftingGridOfItems(RecipePattern& recipe, Gui& gui, bool clearNonMatchingOnly) {
     auto const* out = CraftingHandler::getFirstCraftingOutputSlotForGui(gui);

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3
+
+- Fixed: crafting a large number of items at once (craft everything, mass crafting) on a server could disconnect you (#1). Item moves are now spread over several ticks instead of being sent in a single frame.
+
 ## 0.1.2
 
 - Fixed: the hotbar favorites panel reacted to keys and clicks outside the inventory (for example `A` while typing in chat).

@@ -136,12 +136,19 @@ bool KeybindCallbacks::onKeyAction(KeyAction, KeybindMulti& key) {
 }
 
 void KeybindCallbacks::onClientTick() {
+    platform::inventory::SlotClicker::beginTick();
     if (!functionalityEnabled()) return;
     auto ci = ll::service::getClientInstance();
     if (!ci || !ci->getLocalPlayer() || (ci->getLocalPlayer()->isCreative() && !Cfg::Generic::ENABLE_IN_CREATIVE.getBooleanValue())) return;
     if (!platform::screen::ScreenTracker::containerScreen() || Cfg::GUI_BLACKLIST.contains(platform::screen::ScreenTracker::containerScreenName())) {
         mMassCraftTicker = 0;
+        InventoryUtils::cancelCraftResume();
         return;
+    }
+    {
+        platform::item::ScopedItemRegistry registry;
+        auto                               gui = platform::inventory::SlotClicker::current();
+        InventoryUtils::resumeCraftAsManyItemsAsPossible(gui);
     }
     if (!(H::MASS_CRAFT.getKeybind().isKeybindHeld() || Cfg::Generic::MASS_CRAFT_HOLD.getBooleanValue())) return;
     if (++mMassCraftTicker < Cfg::Generic::MASS_CRAFT_INTERVAL.getIntegerValue()) return;
@@ -159,7 +166,7 @@ void KeybindCallbacks::onClientTick() {
     if (range->getSlotCount() < recipe.countRecipeItems()) return;
 
     if (Cfg::Generic::MASS_CRAFT_SWAPS.getBooleanValue()) {
-        for (int i = 0; i < limit; ++i) {
+        for (int i = 0; i < limit && !gui.tickBudgetSpent(); ++i) {
             InventoryUtils::tryClearCursor(gui);
             InventoryUtils::throwAllCraftingResultsToGround(recipe, gui);
             InventoryUtils::throwAllNonRecipeItemsToGround(recipe, gui);
@@ -169,7 +176,7 @@ void KeybindCallbacks::onClientTick() {
         }
     } else {
         int failsafe = 0;
-        while (++failsafe < limit) {
+        while (++failsafe < limit && !gui.tickBudgetSpent()) {
             InventoryUtils::tryClearCursor(gui);
             InventoryUtils::throwAllCraftingResultsToGround(recipe, gui);
             InventoryUtils::throwAllNonRecipeItemsToGround(recipe, gui);

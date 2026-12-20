@@ -40,6 +40,11 @@ public:
     using QuickMoveFilter = std::function<bool(MenuSlot const& slot, bool isThrow, ItemStack const& item)>;
     static void setQuickMoveFilter(QuickMoveFilter filter);
 
+    static void               beginTick();
+    [[nodiscard]] static bool tickBudgetSpent();
+    [[nodiscard]] static int  sentThisTick();
+    static void setTickBudget(int n);
+
     [[nodiscard]] int                sentCount() const { return mSent; }
     [[nodiscard]] std::string const& lastError() const { return mLastError; }
 
@@ -52,6 +57,7 @@ private:
     bool throwItems(MenuSlot const* slot, bool wholeStack);
     bool pickupAll(MenuSlot const& slot);
     bool fail(std::string reason);
+    void countSent();
 
     ContainerScreenController* mScreen = nullptr;
     ContainerMenu              mMenu;

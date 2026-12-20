@@ -62,6 +62,8 @@ public:
     static void dropStacksUntilEmpty(Gui& gui, int slotNum);
     static void dropStacksWhileHasItem(Gui& gui, int slotNum, ItemStack const& stackReference);
     static void swapSlots(Gui& gui, int slotNum, int otherSlot);
+    static void resumeCraftAsManyItemsAsPossible(Gui& gui);
+    static void cancelCraftResume();
 
 private:
     static bool tryMoveItemsCrafting(Gui& gui, Slot const& slot, bool moveToOtherInventory, bool moveStacks, bool moveEverything);
